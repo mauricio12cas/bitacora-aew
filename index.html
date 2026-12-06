@@ -497,6 +497,16 @@ body[data-view="foco"] .years{display:none}
 .foco .rm .vod{display:none}
 .mchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 @media (max-width:700px){ .tabbar{grid-template-columns:repeat(3,minmax(0,1fr))} .foco{margin-top:12px} body[data-view="foco"] .rail,#moreBtn2{display:none} }
+
+/* ---------- keyboard ---------- */
+.day[tabindex]{cursor:pointer}
+.day.sel{border-color:var(--col);box-shadow:inset 0 0 0 1px var(--col)}
+.day:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+kbd{font-family:var(--f-body);font-size:12.5px;font-weight:600;background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;min-width:22px;display:inline-block;text-align:center;color:var(--ink)}
+.keys{list-style:none;margin:0;padding:0;background:var(--panel);border-radius:12px;overflow:hidden}
+.keys li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;font-size:15px}
+.keys li+li{border-top:.5px solid var(--hair)}
+.keys li span:last-child{display:flex;gap:4px;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -552,6 +562,7 @@ body[data-view="foco"] .years{display:none}
   <footer class="foot">
     <p>Las fechas de los PPV y de los especiales marcados como confirmados vienen de los anuncios de AEW y de la cobertura de prensa de lucha libre. Los episodios semanales se generan con el horario regular de cada programa (Dynamite en miércoles, Collision en sábado, Rampage en viernes, Dark en martes, Elevation en lunes), así que alguna fecha puede variar. Si un episodio salió otro día o no salió, corrígelo desde su ficha.</p>
     <p>Los sábados con PPV no se genera Collision. Tus marcas se guardan solo en este dispositivo. Usa Respaldo para guardar una copia en Archivos o iCloud Drive.</p>
+    <p>En la Mac puedes manejar todo con el teclado: pulsa <kbd>?</kbd> para ver los atajos.</p>
   </footer>
 </main>
 
@@ -1841,8 +1852,8 @@ function renderCal(list){
       <button type="button" class="btn ghost sm" data-act="today">Hoy</button></div>
       ${bulkBlock(y, m)}</div>
     ${monthStrip(list, "cal")}`;
+  const sel = daySel(y, m, byDate);
   if (PHONE.matches){
-    const sel = daySel(y, m, byDate);
     let cells = "";
     for (let i = 0; i < lead; i++) cells += `<span aria-hidden="true"></span>`;
     for (let d = 1; d <= dim; d++){
@@ -1863,7 +1874,8 @@ function renderCal(list){
   for (let d = 1; d <= dim; d++){
     const date = iso(y, m+1, d);
     const items = byDate[date] || [];
-    cells += `<div class="day${date === TODAY ? " today" : ""}"><span class="dn">${d}</span>${items.map(pillHtml).join("")}</div>`;
+    const aria = fullDate(date) + (items.length ? `: ${items.length} ${items.length === 1 ? "show" : "shows"}` : ": sin shows");
+    cells += `<div class="day${date === TODAY ? " today" : ""}${date === sel ? " sel" : ""}" data-act="day" data-d="${date}" tabindex="${date === sel ? 0 : -1}" aria-label="${esc(aria)}"><span class="dn">${d}</span>${items.map(pillHtml).join("")}</div>`;
   }
   const trail = (7 - (lead + dim) % 7) % 7;
   for (let i = 0; i < trail; i++) cells += `<div class="day out" aria-hidden="true"></div>`;
@@ -2203,8 +2215,9 @@ document.addEventListener("click", ev => {
     }
     case "add": openNew(t); break;
     case "more": openMore(t); break;
+    case "keys": openKeys(t); break;
     case "hide-install": try { localStorage.setItem("bitacora-aew:hideInstall", "1"); } catch (e) {} renderInstall(); break;
-    case "day": { state.selDay = t.dataset.d; renderView(); const b = $("view").querySelector(`[data-act="day"][data-d="${state.selDay}"]`); if (b) b.focus({preventScroll:true}); break; }
+    case "day": { if (t.dataset.d === state.selDay && !PHONE.matches) break; state.selDay = t.dataset.d; renderView(); const b = $("view").querySelector(`[data-act="day"][data-d="${state.selDay}"]`); if (b) b.focus({preventScroll:true}); break; }
     case "backup": openBackup(t); break;
     case "export": exportBackup(); break;
     case "sync-new": setSyncCode(newCode()); openMore(); syncNow(); break;
@@ -2376,6 +2389,7 @@ const IC = {
   plus:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
   box:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>`,
   cal:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>`,
+  keys:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>`,
   home:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M10 18h4"/></svg>`
 };
 function icsUrl(){
@@ -2427,6 +2441,7 @@ function openMore(opener){
     </ul>${install}
     <div class="about"><p>Las fechas de PPV y especiales vienen de anuncios de AEW y de la prensa especializada. Los episodios semanales siguen el horario regular de cada programa; corrige cualquier fecha desde la ficha del show.</p>
       <p>Proyecto de fan, sin relación oficial con All Elite Wrestling.</p></div>`;
+  if (!PHONE.matches || !IS_IOS) sheet.querySelector(".ilist").insertAdjacentHTML("beforeend", `<li><button type="button" class="irow s-drk" data-act="keys"><span class="ic">${IC.keys}</span><span class="tx">Atajos de teclado<small>Maneja la app con las flechas. Pulsa ? en cualquier momento.</small></span><i class="chev"></i></button></li>`);
   sheet.hidden = false; scrim.hidden = false;
   document.body.style.overflow = "hidden";
   sheet.querySelector('[data-act="close"]').focus();
@@ -2455,6 +2470,134 @@ sheet.addEventListener("touchend", () => {
     sheet.style.transform = "";
     setTimeout(() => { sheet.style.transition = ""; }, 220);
   }
+});
+
+/* ================= KEYBOARD ================= */
+const KEYS = [
+  ["Ir a Inicio, Lista, Calendario o PPVs", ["1","2","3","4"]],
+  ["Moverse por días, shows o boletos", ["←","↑","→","↓"]],
+  ["Mes anterior / siguiente", ["fn ↑","fn ↓"]],
+  ["Primer / último elemento", ["fn ←","fn →"]],
+  ["Ir a hoy", ["T"]],
+  ["Abrir el show o el día elegido", ["↩"]],
+  ["Marcar o quitar visto", ["V"]],
+  ["Cambiar de opción en una fila de botones", ["←","→"]],
+  ["Cerrar la ficha", ["Esc"]],
+  ["Mostrar esta ayuda", ["?"]]
+];
+function openKeys(opener){
+  state.sel = null; state.newMode = true;
+  state.opener = opener && document.contains(opener) && !sheet.contains(opener) ? opener : (state.opener || document.activeElement);
+  sheet.innerHTML = `
+    <div class="sh-top"><span class="badge" style="--c:var(--ink)">Teclado</span>
+      <button type="button" class="iconbtn" data-act="close" aria-label="Cerrar">×</button></div>
+    <div class="sh-head"><h2 class="sh-title" id="shTitle">Atajos de teclado</h2>
+      <p class="sh-sub">Funcionan cuando no estás escribiendo en un campo. Con Tab recorres los controles como siempre. En la Mac, fn + flecha equivale a Re Pág, Av Pág, Inicio y Fin.</p></div>
+    <ul class="keys">${KEYS.map(([what, ks]) => `<li><span>${what}</span><span>${ks.map(k => `<kbd>${k}</kbd>`).join("")}</span></li>`).join("")}</ul>
+    <p class="hint">En la ficha de un show, ← y → recorren Estado y la nota del 1 al 10; Espacio elige.</p>`;
+  sheet.hidden = false; scrim.hidden = false;
+  document.body.style.overflow = "hidden";
+  sheet.querySelector('[data-act="close"]').focus();
+}
+const ROVING = ".years,#viewSeg,.mstrip,.chips,.stseg,.scores,.tabbar,.seg";
+function focusSel(sel){ const el = document.querySelector(sel); if (el){ el.focus({preventScroll:false}); el.scrollIntoView({block:"nearest"}); } return el; }
+function selectDay(date){
+  const y = +date.slice(0,4);
+  if (y < FIRST_YEAR || y > LAST_YEAR) return;
+  state.selDay = date; state.year = y; state.month = +date.slice(5,7) - 1; state.confirm = null;
+  renderAll();
+  focusSel(`#view [data-act="day"][data-d="${date}"]`);
+}
+function viewItems(){ return [...$("view").querySelectorAll(state.view === "ppv" ? ".ticket" : state.view === "foco" ? ".fname,.fbtns > *,.row-main" : ".row-main")]; }
+function toggleFocused(){
+  const a = document.activeElement;
+  let id = a && a.dataset && a.dataset.id;
+  if (!id && a && a.dataset && a.dataset.d){ const e = cache.list.find(x => x.date === a.dataset.d && visible(x)); id = e && e.id; }
+  if (!id || !cache.byId[id] || st(cache.byId[id]) === "none") return false;
+  const wasDay = a.dataset.d;
+  quickToggle(id);
+  toast(st(cache.byId[id]) === "seen" ? `${label(cache.byId[id])}: visto.` : `${label(cache.byId[id])}: ya no está marcado.`);
+  if (wasDay) focusSel(`#view [data-act="day"][data-d="${wasDay}"]`);
+  else if (!focusSel(`#view [data-act="open"][data-id="${id}"]`)){ const it = viewItems()[0]; if (it) it.focus(); }
+  return true;
+}
+document.addEventListener("keydown", ev => {
+  if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const a = document.activeElement, k = ev.key;
+  if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+  const arrows = ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"];
+
+  /* rows of buttons: ← → move between options */
+  const group = a && a.closest && a.closest(ROVING);
+  if (group && (k === "ArrowLeft" || k === "ArrowRight" || ((k === "Home" || k === "End") && !group.closest("#view")))){
+    const items = [...group.querySelectorAll("button:not(:disabled)")];
+    const i = items.indexOf(a);
+    if (i >= 0){
+      ev.preventDefault();
+      const n = k === "Home" ? 0 : k === "End" ? items.length - 1 : (i + (k === "ArrowRight" ? 1 : -1) + items.length) % items.length;
+      items[n].focus(); items[n].scrollIntoView({block:"nearest", inline:"nearest"});
+      return;
+    }
+  }
+  if (!sheet.hidden){
+    if (k === "?"){ ev.preventDefault(); openKeys(); }
+    return;
+  }
+  if (k === "?"){ ev.preventDefault(); openKeys(document.activeElement); return; }
+  if (k === "1" || k === "2" || k === "3" || k === "4"){
+    ev.preventDefault();
+    const btn = $("viewSeg").querySelector(`[data-v="${["foco","list","cal","ppv"][+k - 1]}"]`);
+    if (btn) btn.click();
+    if (state.view === "cal") focusSel(`#view [data-act="day"][tabindex="0"], #view .mday[aria-pressed="true"]`);
+    else { const it = viewItems()[0]; if (it) it.focus(); }
+    return;
+  }
+  if (k === "t" || k === "T"){ ev.preventDefault(); if (state.view !== "cal") $("viewSeg").querySelector('[data-v="cal"]').click(); selectDay(TODAY); return; }
+  if (k === "v" || k === "V"){ if (toggleFocused()) ev.preventDefault(); return; }
+
+  /* only steer the view when focus is in it, or nowhere in particular */
+  const inView = a && $("view").contains(a);
+  const nowhere = !a || a === document.body || a === document.documentElement;
+  if (!inView && !nowhere) return;
+
+  if (state.view === "cal"){
+    const cur = daySel(state.year, state.month, {});
+    const base = (a && a.dataset && a.dataset.d) || state.selDay || cur;
+    const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[k];
+    if (step !== undefined && (nowhere || (a.dataset && a.dataset.d))){ ev.preventDefault(); selectDay(addDays(base, step)); return; }
+    if (k === "PageUp" || k === "PageDown"){
+      ev.preventDefault();
+      let y = +base.slice(0,4), m = +base.slice(5,7) - 1 + (k === "PageDown" ? 1 : -1);
+      if (m < 0){ m = 11; y--; } if (m > 11){ m = 0; y++; }
+      const dim = new Date(Date.UTC(y, m+1, 0)).getUTCDate();
+      selectDay(iso(y, m+1, Math.min(+base.slice(8,10), dim)));
+      return;
+    }
+    if ((k === "Home" || k === "End") && (nowhere || (a.dataset && a.dataset.d))){
+      ev.preventDefault();
+      const y = +base.slice(0,4), m = +base.slice(5,7);
+      selectDay(k === "Home" ? iso(y, m, 1) : iso(y, m, new Date(Date.UTC(y, m, 0)).getUTCDate()));
+      return;
+    }
+    if (k === "Enter" && a && a.dataset && a.dataset.d && !a.matches("button")){
+      const e = cache.list.find(x => x.date === a.dataset.d && visible(x) && (!state.pending || st(x) === "todo"));
+      if (e){ ev.preventDefault(); openSheet(e.id, a); }
+      return;
+    }
+    return;
+  }
+  /* list and PPV wall */
+  const items = viewItems();
+  if (!items.length) return;
+  const i = items.indexOf(a && a.closest ? a.closest(".row-main,.ticket,.fname,.fbtns > *") || a.closest(".row") && a.closest(".row").querySelector(".row-main") : null);
+  let n = null;
+  if (k === "ArrowDown" || (state.view !== "list" && k === "ArrowRight")) n = i < 0 ? 0 : Math.min(items.length - 1, i + 1);
+  else if (k === "ArrowUp" || (state.view !== "list" && k === "ArrowLeft")) n = i < 0 ? 0 : Math.max(0, i - 1);
+  else if (k === "Home") n = 0;
+  else if (k === "End") n = items.length - 1;
+  else if (k === "PageDown") n = i < 0 ? 0 : Math.min(items.length - 1, i + 10);
+  else if (k === "PageUp") n = i < 0 ? 0 : Math.max(0, i - 10);
+  if (n !== null){ ev.preventDefault(); items[n].focus(); items[n].scrollIntoView({block:"nearest"}); }
 });
 
 /* ================= APP SHELL ================= */
